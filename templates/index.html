@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DeepCheck — AI Forensics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ── RESET ── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:#0d1117}
+::-webkit-scrollbar-thumb{background:#30363d;border-radius:2px}
+
+/* ── TOKENS ── */
+:root{
+  --bg:#0d1117;--surface:#161b22;--border:#21262d;
+  --text:#e6edf3;--muted:#8b949e;--subtle:#6e7681;--faint:rgba(255,255,255,0.06);
+  --blue:#388bfd;--green:#3fb950;--amber:#d29922;--red:#f85149;
+  --font:'DM Sans',sans-serif;--mono:'IBM Plex Mono',monospace;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+
+/* ── KEYFRAMES ── */
+@keyframes fade-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse-ring{0%{transform:scale(.85);opacity:.6}100%{transform:scale(2);opacity:0}}
+@keyframes progress-fill{from{width:0}}
+@keyframes spin-ring{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes spin-rev{from{transform:rotate(0deg)}to{transform:rotate(-360deg)}}
+@keyframes radar-ping{0%{transform:scale(.3);opacity:.8}100%{transform:scale(1);opacity:0}}
+@keyframes step-in{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:translateX(0)}}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@keyframes breathe{0%,100%{opacity:.7;transform:scale(1)}50%{opacity:1;transform:scale(1.04)}}
+@keyframes bar-glow{0%,100%{box-shadow:0 0 4px rgba(56,139,253,.2)}50%{box-shadow:0 0 12px rgba(56,139,253,.5)}}
+@keyframes creep{from{width:var(--creep-from)}to{width:var(--creep-to)}}
+@keyframes done-pop{0%{transform:scale(.5);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+@keyframes overlay-in{from{opacity:0}to{opacity:1}}
+@keyframes modal-in{from{opacity:0;transform:scale(.96) translateY(12px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes scan-line{0%{top:0%}100%{top:100%}}
+
+/* ── HEADER ── */
+.dc-header{position:sticky;top:0;z-index:100;background:rgba(13,17,23,0.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);padding:0 16px;height:50px;display:flex;align-items:center;justify-content:space-between}
+.dc-logo{display:flex;align-items:center;gap:8px}
+.dc-logo-icon{width:26px;height:26px;border-radius:6px;background:linear-gradient(135deg,#1f6feb,#388bfd);display:flex;align-items:center;justify-content:center}
+.dc-logo-text{font-size:14px;font-weight:700;color:var(--text);letter-spacing:-0.01em}
+.dc-header-right{display:flex;align-items:center;gap:10px}
+.dc-status-dot{position:relative;display:inline-flex;width:6px;height:6px;align-items:center;justify-content:center}
+.dc-status-dot::before{content:'';position:absolute;width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse-ring 1.8s ease-out infinite;opacity:.5}
+.dc-status-dot::after{content:'';display:block;width:6px;height:6px;border-radius:50%;background:var(--green)}
+.dc-avatar{width:28px;height:28px;border-radius:50%;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:var(--muted)}
+
+/* ── NAV LINKS ── */
+.dc-nav{display:flex;gap:16px}
+.dc-nav-link{background:none;border:none;cursor:pointer;font-family:var(--font);font-size:13px;font-weight:500;color:var(--subtle);padding:4px 2px;border-bottom:2px solid transparent;transition:all .15s}
+.dc-nav-link.active{color:var(--text);border-bottom-color:var(--blue)}
+.dc-nav-link:hover:not(.active){color:var(--muted)}
+
+/* ── LAYOUT ── */
+.dc-main{flex:1;padding:16px;display:flex;flex-direction:column;gap:12px;max-width:1200px;width:100%;margin:0 auto}
+
+/* ── UTILITY ── */
+.dc-lbl{font-family:var(--font);font-size:10px;font-weight:500;color:var(--subtle);letter-spacing:.05em;text-transform:uppercase}
+.dc-mono{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.02em}
+.dc-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;transition:border-color .15s}
+.dc-card:hover{border-color:#30363d}
+.dc-card-warn{background:var(--surface);border:1px solid rgba(248,81,73,0.22);border-radius:8px}
+.dc-sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.dc-dot{position:relative;display:inline-flex;width:6px;height:6px;align-items:center;justify-content:center}
+.dc-dot>span{display:block;border-radius:50%;background:currentColor}
+.dc-dot.pulse::before{content:'';position:absolute;border-radius:50%;background:currentColor;width:100%;height:100%;animation:pulse-ring 1.8s ease-out infinite;opacity:.5}
+
+/* ── TAB BTN ── */
+.dc-tab-btn{background:none;border:none;cursor:pointer;font-family:var(--font);font-size:12px;font-weight:500;padding:5px 12px;border-radius:6px;transition:all .15s;color:var(--subtle)}
+.dc-tab-btn.active{background:var(--border);color:var(--text)}
+.dc-tab-btn:not(.active):hover{color:var(--muted);background:#1c2128}
+
+/* ── BTN ── */
+.dc-btn{border-radius:6px;cursor:pointer;font-family:var(--font);font-size:13px;font-weight:500;padding:8px 16px;transition:all .15s;background:var(--border);border:1px solid #30363d;color:var(--text);text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.dc-btn:hover{background:#2d333b;border-color:#444c56}
+.dc-btn-sm{font-size:11px;padding:3px 10px}
+.dc-btn-primary{display:block;width:100%;border-radius:6px;cursor:pointer;font-family:var(--font);font-size:13px;font-weight:500;padding:9px 0;background:#1f6feb;border:1px solid var(--blue);color:#fff;transition:background .15s}
+.dc-btn-primary:hover{background:var(--blue)}
+.dc-btn-primary:disabled{background:var(--border);border-color:#30363d;color:var(--subtle);cursor:not-allowed}
+
+/* ── ALERT ── */
+.dc-alert{background:rgba(248,81,73,0.08);border:1px solid rgba(248,81,73,0.28);border-radius:8px;padding:10px 14px;display:flex;align-items:center;gap:10px;animation:fade-up .3s both;flex-wrap:wrap}
+.dc-alert-dot{position:relative;display:inline-flex;width:7px;height:7px}
+.dc-alert-dot::before{content:'';position:absolute;width:7px;height:7px;border-radius:50%;background:var(--red);animation:pulse-ring 1.8s ease-out infinite;opacity:.5}
+.dc-alert-dot::after{content:'';display:block;width:7px;height:7px;border-radius:50%;background:var(--red)}
+
+/* ── FLASH ── */
+.dc-flash{border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:12px;display:flex;align-items:center;gap:8px;animation:fade-up .3s both}
+.dc-flash.error{background:rgba(248,81,73,0.08);border:1px solid rgba(248,81,73,0.28);color:#fda4af}
+.dc-flash.error::before{content:'⚠'}
+
+/* ── DROP ZONE ── */
+.dc-drop{border:1px dashed var(--border);border-radius:6px;padding:12px;text-align:center;cursor:pointer;background:transparent;transition:all .2s;position:relative}
+.dc-drop:hover,.dc-drop.dragover{border-color:rgba(56,139,253,.55);background:rgba(56,139,253,.04)}
+.dc-drop input[type="file"]{position:absolute;inset:0;opacity:0;cursor:pointer}
+.dc-drop-icon{font-size:16px;margin-bottom:4px;opacity:.4}
+.dc-drop-label{font-size:11px;color:var(--subtle)}
+.dc-drop-name{margin-top:6px;font-size:11px;color:var(--blue);word-break:break-all}
+.dc-format-tag{font-family:var(--mono);font-size:9px;color:var(--muted);background:var(--faint);border:1px solid var(--border);padding:1px 5px;border-radius:3px}
+
+/* ── YOUTUBE INPUT ── */
+.dc-yt-input{width:100%;padding:9px 12px;font-size:13px;font-family:var(--font);border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--text);outline:none;transition:border-color .2s}
+.dc-yt-input:focus{border-color:var(--blue)}
+.dc-yt-input::placeholder{color:var(--subtle)}
+
+/* ── GAUGE ── */
+.dc-gauge{position:relative;width:136px;height:136px}
+.dc-gauge-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+
+/* ── PROGRESS BAR ── */
+.dc-pbar{margin-bottom:9px}
+.dc-pbar-head{display:flex;justify-content:space-between;margin-bottom:4px}
+.dc-pbar-track{height:3px;background:var(--faint);border-radius:2px;overflow:hidden}
+.dc-pbar-fill{height:100%;border-radius:2px;opacity:.8;animation:progress-fill 1s cubic-bezier(.4,0,.2,1) both}
+
+/* ── FACE SCAN ── */
+.dc-face{position:relative;width:100%;aspect-ratio:3/4;background:var(--bg);border-radius:6px;overflow:hidden;border:1px solid var(--border)}
+.dc-face.danger{border-color:rgba(248,81,73,.2)}
+.dc-face-grid{position:absolute;inset:0;width:100%;height:100%;opacity:.05}
+.dc-face-corner{position:absolute;width:12px;height:12px;opacity:.55}
+.dc-face-badge{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);border-radius:4px;padding:2px 10px;white-space:nowrap;font-size:10px;font-weight:500}
+.dc-face-scan{position:absolute;left:0;right:0;height:1px;opacity:.55;animation:scan-line 2.2s linear infinite}
+
+/* ── LOG ROW ── */
+.dc-log-grid{display:grid;grid-template-columns:68px 1fr 44px 76px;gap:8px}
+.dc-row:hover{background:#1c2128;cursor:pointer}
+
+/* ── WAVE ── */
+.dc-wave{display:flex;align-items:center;gap:2px;height:44px}
+.dc-wave-bar{flex:1;border-radius:1px}
+
+/* ── ANALYSIS OVERLAY ── */
+.dc-overlay{display:none;position:fixed;inset:0;z-index:999;background:rgba(1,4,9,0.88);backdrop-filter:blur(6px);align-items:center;justify-content:center;animation:overlay-in .25s ease both}
+.dc-overlay.active{display:flex}
+.dc-overlay-modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:36px 40px;width:420px;max-width:90vw;animation:modal-in .3s cubic-bezier(.4,0,.2,1) both;box-shadow:0 24px 80px rgba(0,0,0,0.6)}
+.dc-overlay-ring{position:absolute;top:50%;left:50%;border-radius:50%;transform:translate(-50%,-50%)}
+.dc-overlay-step{display:flex;align-items:center;gap:10px;margin-bottom:8px;transition:opacity .3s}
+.dc-overlay-step-icon{width:18px;height:18px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .4s}
+.dc-overlay-step.active-step{background:rgba(56,139,253,.04);border-radius:6px;padding:5px 8px;margin:-5px -8px;transition:background .4s}
+.dc-overlay-step.active-step .dc-overlay-step-icon{animation:breathe 2s ease-in-out infinite}
+.dc-overlay-dots{margin-left:auto;display:flex;gap:3px}
+.dc-overlay-dots i{width:3px;height:3px;border-radius:50%;background:var(--blue);display:block;font-style:normal}
+.dc-overlay-bar-active{animation:bar-glow 1.5s ease-in-out infinite}
+.dc-overlay-shimmer{position:relative;overflow:hidden}
+.dc-overlay-shimmer::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 0%,rgba(56,139,253,.08) 50%,transparent 100%);background-size:200% 100%;animation:shimmer 2.5s ease-in-out infinite}
+
+/* ── FOOTER ── */
+.dc-footer{display:flex;justify-content:space-between;border-top:1px solid var(--border);padding:10px 16px;flex-wrap:wrap;gap:8px}
+.dc-footer span{font-size:10px;color:var(--subtle)}
+
+/* ── HISTORY ROW ── */
+.dc-hist-grid{display:grid;grid-template-columns:80px 1fr 130px 90px 80px 70px 70px;gap:10px}
+
+/* ── MODEL CARD ── */
+.dc-model-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:900px){.dc-model-grid{grid-template-columns:1fr}}
+
+/* ── REPORTS ── */
+.dc-report-grid{display:grid;grid-template-columns:1fr 280px;gap:14px}
+@media(max-width:900px){.dc-report-grid{grid-template-columns:1fr}}
+.dc-rpt-row{display:grid;grid-template-columns:100px 1fr 90px 50px 70px 65px 70px;gap:10px}
+
+/* ── 3-COL DASHBOARD ── */
+.dc-dash-grid{display:grid;grid-template-columns:220px 1fr 230px;gap:12px}
+@media(max-width:1000px){.dc-dash-grid{grid-template-columns:1fr}}
+.dc-stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:700px){.dc-stats-grid{grid-template-columns:repeat(2,1fr)}}
+.dc-sub-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+@media(max-width:600px){.dc-sub-stats{grid-template-columns:1fr 1fr}}
+.dc-meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* ── PAGE SECTIONS ── */
+.dc-page{display:none}
+.dc-page.active{display:block}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- HEADER                                                                 -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<header class="dc-header">
+  <div class="dc-logo">
+    <div class="dc-logo-icon">
+      <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="5" r="3" stroke="white" stroke-width="1.4"/><path d="M2 13c0-2.76 2.24-5 5-5s5 2.24 5 5" stroke="white" stroke-width="1.4" stroke-linecap="round"/></svg>
+    </div>
+    <span class="dc-logo-text">DeepCheck</span>
+  </div>
+  <nav class="dc-nav">
+    <button class="dc-nav-link active" data-page="dashboard">Dashboard</button>
+    <button class="dc-nav-link" data-page="history">History</button>
+    <button class="dc-nav-link" data-page="models">Models</button>
+    <button class="dc-nav-link" data-page="reports">Reports</button>
+  </nav>
+  <div class="dc-header-right">
+    <div style="display:flex;align-items:center;gap:5px"><span class="dc-status-dot"></span><span style="font-size:12px;color:var(--muted)">Online</span></div>
+    <div class="dc-avatar">JD</div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- MAIN                                                                   -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div class="dc-main">
+
+<!-- Flash messages -->
+{% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}{% for category, message in messages %}<div class="dc-flash {{ category }}">{{ message }}</div>{% endfor %}{% endif %}{% endwith %}
+
+<!-- ╔══════════════════════════════════════════════════════════════════════╗ -->
+<!-- ║ PAGE: DASHBOARD                                                      ║ -->
+<!-- ╚══════════════════════════════════════════════════════════════════════╝ -->
+<div class="dc-page active" id="page-dashboard">
+
+{% if not result and not video_result %}
+<!-- ────────────────── UPLOAD VIEW (no results yet) ────────────────── -->
+
+<!-- Alert placeholder -->
+<div id="dangerAlert" style="display:none"></div>
+
+<!-- Stats row -->
+<div class="dc-stats-grid">
+  <div class="dc-card" style="padding:12px 14px;animation:fade-up .3s 0ms both"><span class="dc-lbl">Frames</span><div style="font-size:20px;font-weight:600;color:var(--text);margin-top:4px">—</div></div>
+  <div class="dc-card" style="padding:12px 14px;animation:fade-up .3s 60ms both"><span class="dc-lbl">Anomalies</span><div style="font-size:20px;font-weight:600;color:var(--text);margin-top:4px">—</div></div>
+  <div class="dc-card" style="padding:12px 14px;animation:fade-up .3s 120ms both"><span class="dc-lbl">Confidence</span><div style="font-size:20px;font-weight:600;color:var(--text);margin-top:4px">—</div></div>
+  <div class="dc-card" style="padding:12px 14px;animation:fade-up .3s 180ms both"><span class="dc-lbl">Proc. Time</span><div style="font-size:20px;font-weight:600;color:var(--text);margin-top:4px">—</div></div>
+</div>
+
+<!-- 3 column layout -->
+<div class="dc-dash-grid">
+  <!-- LEFT COLUMN -->
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <!-- Input Source -->
+    <div class="dc-card" style="padding:14px">
+      <div class="dc-sec-head"><span class="dc-lbl">Input Source</span></div>
+      <!-- Tabs: Image / YouTube -->
+      <div style="display:flex;gap:2px;margin-bottom:10px">
+        <button class="dc-tab-btn active" data-input-tab="img-tab" style="flex:1;font-size:11px">🖼 Image</button>
+        <button class="dc-tab-btn" data-input-tab="yt-tab" style="flex:1;font-size:11px">🎬 YouTube</button>
+      </div>
+      <!-- Image upload -->
+      <div id="img-tab" class="dc-input-tab active">
+        <form method="POST" action="/upload" enctype="multipart/form-data" id="uploadForm">
+          <div class="dc-drop" id="dropZone">
+            <input type="file" name="file" id="fileInput" accept=".jpg,.jpeg,.png,.webp">
+            <div class="dc-drop-icon">↑</div>
+            <div class="dc-drop-label">Drop file or click to browse</div>
+            <div class="dc-drop-name" id="fileName"></div>
+          </div>
+          <div style="display:flex;justify-content:center;gap:4px;margin-top:6px;flex-wrap:wrap">
+            <span class="dc-format-tag">JPG</span><span class="dc-format-tag">PNG</span><span class="dc-format-tag">WEBP</span>
+          </div>
+          <div style="margin-top:10px"><button type="submit" class="dc-btn-primary" id="submitBtn" disabled>Run Analysis</button></div>
+        </form>
+      </div>
+      <!-- YouTube -->
+      <div id="yt-tab" class="dc-input-tab" style="display:none">
+        <form method="POST" action="/analyze-video" id="videoForm">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--red)"><path d="M23.5 6.2a3 3 0 00-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 00.5 6.2 31.4 31.4 0 000 12a31.4 31.4 0 00.5 5.8 3 3 0 002.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 002.1-2.1A31.4 31.4 0 0024 12a31.4 31.4 0 00-.5-5.8zM9.5 15.5V8.5l6.3 3.5-6.3 3.5z"/></svg>
+            <span style="font-size:11px;font-weight:500;color:var(--text)">YouTube URL</span>
+          </div>
+          <input type="text" name="youtube_url" id="youtubeUrl" class="dc-yt-input" placeholder="https://www.youtube.com/watch?v=..." style="margin-bottom:6px">
+          <div style="font-size:10px;color:var(--subtle);margin-bottom:10px">Supports youtube.com, youtu.be, Shorts</div>
+          <button type="submit" class="dc-btn-primary" id="videoSubmitBtn" disabled>Run Video Analysis</button>
+        </form>
+      </div>
+    </div>
+    <!-- Biometric Scan (decorative) -->
+    <div class="dc-card" style="padding:14px;flex:1">
+      <div class="dc-sec-head"><span class="dc-lbl">Biometric Scan</span></div>
+      <div class="dc-face" id="faceViz">
+        <svg class="dc-face-grid"><defs></defs>
+          <line x1="12.5%" y1="0" x2="12.5%" y2="100%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="25%" y1="0" x2="25%" y2="100%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="37.5%" y1="0" x2="37.5%" y2="100%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="50%" y1="0" x2="50%" y2="100%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="62.5%" y1="0" x2="62.5%" y2="100%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="75%" y1="0" x2="75%" y2="100%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="87.5%" y1="0" x2="87.5%" y2="100%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="0" y1="10%" x2="100%" y2="10%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="0" y1="20%" x2="100%" y2="20%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="0" y1="30%" x2="100%" y2="30%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="0" y1="40%" x2="100%" y2="40%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="0" y1="50%" x2="100%" y2="50%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="0" y1="60%" x2="100%" y2="60%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="0" y1="70%" x2="100%" y2="70%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="0" y1="80%" x2="100%" y2="80%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="0" y1="90%" x2="100%" y2="90%" stroke="var(--muted)" stroke-width=".5"/>
+        </svg>
+        <svg viewBox="0 0 100 133" style="position:absolute;inset:0;width:100%;height:100%">
+          <defs><radialGradient id="fg" cx="50%" cy="40%" r="45%"><stop offset="0%" stop-color="#0d1420"/><stop offset="100%" stop-color="var(--bg)"/></radialGradient></defs>
+          <ellipse cx="50" cy="45" rx="26" ry="32" fill="url(#fg)" stroke="var(--blue)" stroke-width=".4" stroke-opacity=".4"/>
+          <rect x="43" y="75" width="14" height="13" rx="4" fill="var(--bg)" stroke="var(--blue)" stroke-width=".3" stroke-opacity=".3"/>
+          <ellipse cx="50" cy="104" rx="37" ry="21" fill="var(--bg)" stroke="var(--blue)" stroke-width=".3" stroke-opacity=".2"/>
+          <!-- landmarks -->
+          <circle cx="38" cy="32" r="1" fill="var(--blue)" opacity=".5"/><circle cx="38" cy="32" r="2.5" fill="none" stroke="var(--blue)" stroke-width=".25" opacity=".3"/>
+          <circle cx="62" cy="32" r="1" fill="var(--blue)" opacity=".5"/><circle cx="62" cy="32" r="2.5" fill="none" stroke="var(--blue)" stroke-width=".25" opacity=".3"/>
+          <circle cx="50" cy="48" r="1" fill="var(--blue)" opacity=".5"/><circle cx="50" cy="48" r="2.5" fill="none" stroke="var(--blue)" stroke-width=".25" opacity=".3"/>
+          <circle cx="36" cy="62" r="1" fill="var(--blue)" opacity=".5"/><circle cx="36" cy="62" r="2.5" fill="none" stroke="var(--blue)" stroke-width=".25" opacity=".3"/>
+          <circle cx="50" cy="66" r="1" fill="var(--blue)" opacity=".5"/><circle cx="50" cy="66" r="2.5" fill="none" stroke="var(--blue)" stroke-width=".25" opacity=".3"/>
+          <circle cx="64" cy="62" r="1" fill="var(--blue)" opacity=".5"/><circle cx="64" cy="62" r="2.5" fill="none" stroke="var(--blue)" stroke-width=".25" opacity=".3"/>
+          <circle cx="43" cy="39" r="1" fill="var(--blue)" opacity=".5"/><circle cx="43" cy="39" r="2.5" fill="none" stroke="var(--blue)" stroke-width=".25" opacity=".3"/>
+          <circle cx="57" cy="39" r="1" fill="var(--blue)" opacity=".5"/><circle cx="57" cy="39" r="2.5" fill="none" stroke="var(--blue)" stroke-width=".25" opacity=".3"/>
+          <polyline points="38,32 43,39 43,43 36,62 50,66 64,62 57,43 57,39 62,32" fill="none" stroke="var(--blue)" stroke-width=".35" opacity=".3"/>
+        </svg>
+        <!-- corners -->
+        <div class="dc-face-corner" style="top:8px;left:8px;border-top:1.5px solid var(--blue);border-left:1.5px solid var(--blue)"></div>
+        <div class="dc-face-corner" style="top:8px;right:8px;border-top:1.5px solid var(--blue);border-right:1.5px solid var(--blue)"></div>
+        <div class="dc-face-corner" style="bottom:8px;left:8px;border-bottom:1.5px solid var(--blue);border-left:1.5px solid var(--blue)"></div>
+        <div class="dc-face-corner" style="bottom:8px;right:8px;border-bottom:1.5px solid var(--blue);border-right:1.5px solid var(--blue)"></div>
+        <div class="dc-face-badge" style="background:rgba(56,139,253,.1);border:1px solid rgba(56,139,253,.19)"><span style="color:var(--blue)">Waiting…</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CENTER COLUMN -->
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <!-- Gauge + Model Breakdown -->
+    <div class="dc-card" style="padding:14px">
+      <div style="display:flex;gap:16px;align-items:flex-start">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+          <div class="dc-gauge">
+            <svg width="136" height="136">
+              <circle cx="68" cy="68" r="52" fill="none" stroke="var(--faint)" stroke-width="6"/>
+              <circle cx="68" cy="68" r="52" fill="none" stroke="var(--subtle)" stroke-width="6"
+                stroke-dasharray="0 326.7" stroke-dashoffset="81.7" stroke-linecap="round" style="transition:stroke-dasharray 1s cubic-bezier(.4,0,.2,1);opacity:.9"/>
+              <circle cx="68" cy="68" r="60" fill="none" stroke="var(--subtle)" stroke-width="1" opacity=".08"/>
+            </svg>
+            <div class="dc-gauge-center">
+              <div style="font-size:26px;font-weight:600;color:var(--subtle);line-height:1">0<span style="font-size:13px;font-weight:400;color:var(--muted)">%</span></div>
+              <span class="dc-lbl">Risk Score</span>
+            </div>
+          </div>
+          <div style="text-align:center"><div style="font-size:14px;font-weight:700;color:var(--subtle)">—</div><span class="dc-lbl">Verdict</span></div>
+        </div>
+        <div style="flex:1">
+          <div class="dc-sec-head"><span class="dc-lbl">Model Breakdown</span></div>
+          <div class="dc-pbar"><div class="dc-pbar-head"><span style="font-size:12px;color:var(--muted)">GAN Fingerprint</span><span class="dc-mono" style="font-size:10px;color:var(--subtle)">—</span></div><div class="dc-pbar-track"><div class="dc-pbar-fill" style="width:0%;background:var(--red)"></div></div></div>
+          <div class="dc-pbar"><div class="dc-pbar-head"><span style="font-size:12px;color:var(--muted)">Face Swap</span><span class="dc-mono" style="font-size:10px;color:var(--subtle)">—</span></div><div class="dc-pbar-track"><div class="dc-pbar-fill" style="width:0%;background:#f0883e"></div></div></div>
+          <div class="dc-pbar"><div class="dc-pbar-head"><span style="font-size:12px;color:var(--muted)">Neural Texture</span><span class="dc-mono" style="font-size:10px;color:var(--subtle)">—</span></div><div class="dc-pbar-track"><div class="dc-pbar-fill" style="width:0%;background:var(--amber)"></div></div></div>
+          <div class="dc-pbar"><div class="dc-pbar-head"><span style="font-size:12px;color:var(--muted)">Compression</span><span class="dc-mono" style="font-size:10px;color:var(--subtle)">—</span></div><div class="dc-pbar-track"><div class="dc-pbar-fill" style="width:0%;background:#cfc027"></div></div></div>
+          <div class="dc-pbar"><div class="dc-pbar-head"><span style="font-size:12px;color:var(--muted)">Temporal Flow</span><span class="dc-mono" style="font-size:10px;color:var(--subtle)">—</span></div><div class="dc-pbar-track"><div class="dc-pbar-fill" style="width:0%;background:var(--green)"></div></div></div>
+        </div>
+      </div>
+    </div>
+    <!-- Analysis sub-tabs -->
+    <div class="dc-card" style="padding:14px;flex:1">
+      <div style="display:flex;gap:2px;margin-bottom:12px">
+        <button class="dc-tab-btn active" data-analysis-tab="a-visual">Visual</button>
+        <button class="dc-tab-btn" data-analysis-tab="a-temporal">Temporal</button>
+        <button class="dc-tab-btn" data-analysis-tab="a-frequency">Frequency</button>
+        <button class="dc-tab-btn" data-analysis-tab="a-metadata">Metadata</button>
+      </div>
+      <!-- Visual -->
+      <div id="a-visual" class="dc-analysis-tab" style="animation:fade-up .25s both">
+        <span class="dc-lbl">Audio Pattern</span>
+        <div class="dc-wave" style="margin-top:8px;margin-bottom:10px" id="waveViz"></div>
+        <div class="dc-sub-stats" id="subStats">
+          <!-- filled by JS -->
+        </div>
+      </div>
+      <!-- Temporal -->
+      <div id="a-temporal" class="dc-analysis-tab" style="display:none">
+        <div style="height:160px;display:flex;align-items:flex-end;gap:2px" id="temporalBars"></div>
+        <div style="margin-top:8px;display:flex;justify-content:space-between">
+          <span style="font-size:10px;color:var(--subtle)">00:00</span>
+          <span style="font-size:10px;color:var(--red)">↑ Anomaly cluster 00:12–00:18</span>
+          <span style="font-size:10px;color:var(--subtle)">00:47</span>
+        </div>
+      </div>
+      <!-- Frequency -->
+      <div id="a-frequency" class="dc-analysis-tab" style="display:none">
+        <div style="height:180px;background:var(--faint);border-radius:6px;overflow:hidden">
+          <svg width="100%" height="100%" viewBox="0 0 400 180">
+            <defs><linearGradient id="freqGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--blue)" stop-opacity=".2"/><stop offset="100%" stop-color="var(--blue)" stop-opacity=".01"/></linearGradient></defs>
+            <line x1="0" y1="45" x2="400" y2="45" stroke="var(--border)" stroke-width="1"/>
+            <line x1="0" y1="90" x2="400" y2="90" stroke="var(--border)" stroke-width="1"/>
+            <line x1="0" y1="135" x2="400" y2="135" stroke="var(--border)" stroke-width="1"/>
+            <path d="M0,160 C20,150 40,105 80,78 S140,52 180,65 S240,95 280,50 S340,15 400,32 L400,180 L0,180 Z" fill="url(#freqGrad)"/>
+            <path d="M0,160 C20,150 40,105 80,78 S140,52 180,65 S240,95 280,50 S340,15 400,32" fill="none" stroke="var(--blue)" stroke-width="1.5" opacity=".65"/>
+            <line x1="280" y1="0" x2="280" y2="180" stroke="var(--red)" stroke-width="1" stroke-dasharray="4 3" opacity=".55"/>
+            <circle cx="280" cy="50" r="4" fill="none" stroke="var(--red)" stroke-width="1.5" opacity=".65"/>
+            <text x="286" y="24" fill="var(--red)" font-size="9" font-family="'DM Sans'" opacity=".75">GAN Signature</text>
+          </svg>
+        </div>
+      </div>
+      <!-- Metadata -->
+      <div id="a-metadata" class="dc-analysis-tab" style="display:none">
+        <div class="dc-meta-grid" id="metaGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <!-- Detection Log -->
+    <div class="dc-card" style="padding:14px;flex:1">
+      <div class="dc-sec-head">
+        <span class="dc-lbl">Detection Log</span>
+        <div style="display:flex;align-items:center;gap:4px"><span class="dc-status-dot" style="width:5px;height:5px"></span><span style="font-size:10px;color:var(--subtle)">Live</span></div>
+      </div>
+      <div class="dc-log-grid" style="margin-bottom:5px">
+        <span class="dc-lbl" style="font-size:9px">Time</span>
+        <span class="dc-lbl" style="font-size:9px">Type</span>
+        <span class="dc-lbl" style="font-size:9px">Conf</span>
+        <span class="dc-lbl" style="font-size:9px">Result</span>
+      </div>
+      <div style="border-top:1px solid var(--border);padding-top:2px" id="logRows"></div>
+    </div>
+    <!-- Summary -->
+    <div class="dc-card" style="padding:14px">
+      <div class="dc-sec-head"><span class="dc-lbl">Summary</span></div>
+      <div class="dc-meta-grid">
+        <div class="dc-card" style="padding:9px 10px"><span class="dc-lbl" style="font-size:9px">Manipulated</span><div style="font-size:16px;font-weight:600;color:var(--red);margin-top:2px">—</div></div>
+        <div class="dc-card" style="padding:9px 10px"><span class="dc-lbl" style="font-size:9px">Authentic</span><div style="font-size:16px;font-weight:600;color:var(--green);margin-top:2px">—</div></div>
+        <div class="dc-card" style="padding:9px 10px"><span class="dc-lbl" style="font-size:9px">Uncertain</span><div style="font-size:16px;font-weight:600;color:var(--amber);margin-top:2px">—</div></div>
+        <div class="dc-card" style="padding:9px 10px"><span class="dc-lbl" style="font-size:9px">Avg Conf.</span><div style="font-size:16px;font-weight:600;color:var(--blue);margin-top:2px">—</div></div>
+      </div>
+    </div>
+    <!-- System -->
+    <div class="dc-card" style="padding:14px">
+      <div class="dc-sec-head"><span class="dc-lbl">System</span></div>
+      <div id="sysMetrics"></div>
+    </div>
+  </div>
+</div>
+
+{% endif %}
+
+
+<!-- ═══════════════════════════════════════ IMAGE RESULT ═══════════════════════════════════════ -->
+{% if result %}
+{% if result.classification == 'AI-Generated' %}
+  {% set rc = 'var(--red)' %}{% set vc = 'Deepfake' %}{% set is_danger = true %}{% set score = result.confidence_score %}
+{% elif result.classification == 'Screenshot' %}
+  {% set rc = 'var(--blue)' %}{% set vc = 'Screenshot' %}{% set is_danger = false %}{% set score = result.confidence_score %}
+{% elif result.classification == 'Edited' %}
+  {% set rc = '#a371f7' %}{% set vc = 'Edited' %}{% set is_danger = false %}{% set score = result.confidence_score %}
+{% else %}
+  {% set rc = 'var(--green)' %}{% set vc = 'Authentic' %}{% set is_danger = false %}{% set score = result.confidence_score %}
+{% endif %}
+
+{% if is_danger %}
+<div class="dc-alert">
+  <span class="dc-alert-dot"></span>
+  <span style="font-size:13px;font-weight:600;color:var(--red)">Deepfake content detected</span>
+  <span style="font-size:12px;color:var(--muted)">High confidence · Review before sharing</span>
+  <span style="flex:1"></span>
+  <a href="/" class="dc-btn dc-btn-sm">Dismiss</a>
+</div>
+{% endif %}
+
+<!-- Stats -->
+<div class="dc-stats-grid">
+  <div class="dc-card" style="padding:12px 14px;animation:fade-up .3s 0ms both"><span class="dc-lbl">Resolution</span><div style="font-size:20px;font-weight:600;color:var(--text);margin-top:4px">{{ result.width }}&times;{{ result.height }}</div></div>
+  <div class="dc-card" style="padding:12px 14px;animation:fade-up .3s 60ms both"><span class="dc-lbl">Flags</span><div style="font-size:20px;font-weight:600;color:var(--text);margin-top:4px">{{ result.forensic_flags|length }}</div></div>
+  <div class="dc-card" style="padding:12px 14px;animation:fade-up .3s 120ms both"><span class="dc-lbl">Confidence</span><div style="font-size:20px;font-weight:600;color:{{ rc }};margin-top:4px">{{ score }}%</div></div>
+  <div class="dc-card" style="padding:12px 14px;animation:fade-up .3s 180ms both"><span class="dc-lbl">Verdict</span><div style="font-size:20px;font-weight:600;color:{{ rc }};margin-top:4px">{{ result.classification }}</div></div>
+</div>
+
+<div class="dc-dash-grid">
+  <!-- LEFT -->
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <div class="{{ 'dc-card-warn' if is_danger else 'dc-card' }}" style="padding:14px">
+      <div class="dc-sec-head"><span class="dc-lbl">Image Info</span></div>
+      <div style="text-align:center;font-family:var(--mono);font-size:11px;color:var(--muted);padding:8px 0">🖼 {{ result.width }} &times; {{ result.height }} px</div>
+    </div>
+    <div class="{{ 'dc-card-warn' if is_danger else 'dc-card' }}" style="padding:14px;flex:1">
+      <div class="dc-sec-head"><span class="dc-lbl">Biometric Scan</span></div>
+      <div class="dc-face {{ 'danger' if is_danger else '' }}">
+        <svg class="dc-face-grid">
+          <line x1="12.5%" y1="0" x2="12.5%" y2="100%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="25%" y1="0" x2="25%" y2="100%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="37.5%" y1="0" x2="37.5%" y2="100%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="50%" y1="0" x2="50%" y2="100%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="62.5%" y1="0" x2="62.5%" y2="100%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="75%" y1="0" x2="75%" y2="100%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="87.5%" y1="0" x2="87.5%" y2="100%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="0" y1="10%" x2="100%" y2="10%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="0" y1="20%" x2="100%" y2="20%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="0" y1="30%" x2="100%" y2="30%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="0" y1="40%" x2="100%" y2="40%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="0" y1="50%" x2="100%" y2="50%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="0" y1="60%" x2="100%" y2="60%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="0" y1="70%" x2="100%" y2="70%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="0" y1="80%" x2="100%" y2="80%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="0" y1="90%" x2="100%" y2="90%" stroke="var(--muted)" stroke-width=".5"/>
+        </svg>
+        <svg viewBox="0 0 100 133" style="position:absolute;inset:0;width:100%;height:100%">
+          <defs><radialGradient id="fg2" cx="50%" cy="40%" r="45%"><stop offset="0%" stop-color="{{ '#1a0d0d' if is_danger else '#0d1420' }}"/><stop offset="100%" stop-color="var(--bg)"/></radialGradient></defs>
+          {% set ac = 'var(--red)' if is_danger else 'var(--blue)' %}
+          <ellipse cx="50" cy="45" rx="26" ry="32" fill="url(#fg2)" stroke="{{ ac }}" stroke-width=".4" stroke-opacity=".4"/>
+          <rect x="43" y="75" width="14" height="13" rx="4" fill="var(--bg)" stroke="{{ ac }}" stroke-width=".3" stroke-opacity=".3"/>
+          <ellipse cx="50" cy="104" rx="37" ry="21" fill="var(--bg)" stroke="{{ ac }}" stroke-width=".3" stroke-opacity=".2"/>
+          <circle cx="38" cy="32" r="1" fill="{{ ac }}" opacity=".9"/><circle cx="38" cy="32" r="2.5" fill="none" stroke="{{ ac }}" stroke-width=".25" opacity=".3"/>
+          <circle cx="62" cy="32" r="1" fill="{{ ac }}" opacity=".9"/><circle cx="62" cy="32" r="2.5" fill="none" stroke="{{ ac }}" stroke-width=".25" opacity=".3"/>
+          <circle cx="50" cy="48" r="1" fill="{{ ac }}" opacity=".9"/><circle cx="50" cy="48" r="2.5" fill="none" stroke="{{ ac }}" stroke-width=".25" opacity=".3"/>
+          <circle cx="36" cy="62" r="1" fill="{{ ac }}" opacity=".9"/><circle cx="36" cy="62" r="2.5" fill="none" stroke="{{ ac }}" stroke-width=".25" opacity=".3"/>
+          <circle cx="50" cy="66" r="1" fill="{{ ac }}" opacity=".9"/><circle cx="50" cy="66" r="2.5" fill="none" stroke="{{ ac }}" stroke-width=".25" opacity=".3"/>
+          <circle cx="64" cy="62" r="1" fill="{{ ac }}" opacity=".9"/><circle cx="64" cy="62" r="2.5" fill="none" stroke="{{ ac }}" stroke-width=".25" opacity=".3"/>
+          <polyline points="38,32 43,39 43,43 36,62 50,66 64,62 57,43 57,39 62,32" fill="none" stroke="{{ ac }}" stroke-width=".35" opacity=".3"/>
+          <line x1="16" y1="32" x2="84" y2="32" stroke="{{ ac }}" stroke-width=".25" stroke-opacity=".4" stroke-dasharray="2 2"/>
+          <line x1="16" y1="62" x2="84" y2="62" stroke="{{ ac }}" stroke-width=".25" stroke-opacity=".4" stroke-dasharray="2 2"/>
+        </svg>
+        <div class="dc-face-corner" style="top:8px;left:8px;border-top:1.5px solid {{ ac }};border-left:1.5px solid {{ ac }}"></div>
+        <div class="dc-face-corner" style="top:8px;right:8px;border-top:1.5px solid {{ ac }};border-right:1.5px solid {{ ac }}"></div>
+        <div class="dc-face-corner" style="bottom:8px;left:8px;border-bottom:1.5px solid {{ ac }};border-left:1.5px solid {{ ac }}"></div>
+        <div class="dc-face-corner" style="bottom:8px;right:8px;border-bottom:1.5px solid {{ ac }};border-right:1.5px solid {{ ac }}"></div>
+        <div class="dc-face-badge" style="background:{{ 'rgba(248,81,73,.1)' if is_danger else 'rgba(63,185,80,.1)' }};border:1px solid {{ 'rgba(248,81,73,.19)' if is_danger else 'rgba(63,185,80,.19)' }}"><span style="color:{{ rc }}">{{ 'Deepfake Detected' if is_danger else vc }}</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CENTER -->
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <div class="{{ 'dc-card-warn' if is_danger else 'dc-card' }}" style="padding:14px">
+      <div style="display:flex;gap:16px;align-items:flex-start">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+          <div class="dc-gauge">
+            <svg width="136" height="136">
+              <circle cx="68" cy="68" r="52" fill="none" stroke="var(--faint)" stroke-width="6"/>
+              <circle cx="68" cy="68" r="52" fill="none" stroke="{{ rc }}" stroke-width="6"
+                stroke-dasharray="{{ (score / 100) * 326.7 }} {{ 326.7 - (score / 100) * 326.7 }}"
+                stroke-dashoffset="81.7" stroke-linecap="round" style="transition:stroke-dasharray 1s cubic-bezier(.4,0,.2,1);opacity:.9"/>
+              <circle cx="68" cy="68" r="60" fill="none" stroke="{{ rc }}" stroke-width="1" opacity=".08"/>
+            </svg>
+            <div class="dc-gauge-center">
+              <div style="font-size:26px;font-weight:600;color:{{ rc }};line-height:1">{{ score }}<span style="font-size:13px;font-weight:400;color:var(--muted)">%</span></div>
+              <span class="dc-lbl">Risk Score</span>
+            </div>
+          </div>
+          <div style="text-align:center"><div style="font-size:14px;font-weight:700;color:{{ rc }}">{{ vc }}</div><span class="dc-lbl">Verdict</span></div>
+        </div>
+        <div style="flex:1">
+          <div class="dc-sec-head"><span class="dc-lbl">Probability Distribution</span></div>
+          <div class="dc-pbar"><div class="dc-pbar-head"><span style="font-size:12px;color:var(--muted)">AI-Generated</span><span class="dc-mono" style="color:var(--red)">{{ result.ai_probability }}%</span></div><div class="dc-pbar-track"><div class="dc-pbar-fill" style="width:{{ result.ai_probability }}%;background:var(--red);animation-delay:0ms"></div></div></div>
+          <div class="dc-pbar"><div class="dc-pbar-head"><span style="font-size:12px;color:var(--muted)">Real Photo</span><span class="dc-mono" style="color:var(--green)">{{ result.real_probability }}%</span></div><div class="dc-pbar-track"><div class="dc-pbar-fill" style="width:{{ result.real_probability }}%;background:var(--green);animation-delay:80ms"></div></div></div>
+          <div class="dc-pbar"><div class="dc-pbar-head"><span style="font-size:12px;color:var(--muted)">Screenshot</span><span class="dc-mono" style="color:var(--blue)">{{ result.screenshot_probability }}%</span></div><div class="dc-pbar-track"><div class="dc-pbar-fill" style="width:{{ result.screenshot_probability }}%;background:var(--blue);animation-delay:160ms"></div></div></div>
+          <div class="dc-pbar"><div class="dc-pbar-head"><span style="font-size:12px;color:var(--muted)">Edited</span><span class="dc-mono" style="color:#a371f7">{{ result.edited_probability }}%</span></div><div class="dc-pbar-track"><div class="dc-pbar-fill" style="width:{{ result.edited_probability }}%;background:#a371f7;animation-delay:240ms"></div></div></div>
+        </div>
+      </div>
+    </div>
+    {% if result.summary %}
+    <div class="dc-card" style="padding:14px">
+      <div class="dc-sec-head"><span class="dc-lbl">Summary</span></div>
+      <div style="font-size:12px;color:#c9d1d9;line-height:1.7;padding:10px;background:var(--bg);border-radius:6px;border-left:3px solid var(--blue)">{{ result.summary }}</div>
+    </div>
+    {% endif %}
+    <div class="dc-card" style="padding:14px;flex:1">
+      <div class="dc-sec-head"><span class="dc-lbl">Forensic Flags</span><span class="dc-mono" style="font-size:10px">{{ result.forensic_flags|length }} detected</span></div>
+      <div style="border-top:1px solid var(--border);padding-top:4px">
+        {% for flag in result.forensic_flags %}
+        <div style="padding:6px 0;font-size:12px;color:#c9d1d9;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:8px;animation:fade-up .3s {{ loop.index0 * 40 }}ms both">
+          <span style="display:block;width:4px;height:4px;border-radius:50%;background:{{ 'var(--red)' if is_danger else 'var(--blue)' }};flex-shrink:0;margin-top:6px"></span>
+          {{ flag }}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <div class="dc-card" style="padding:14px;flex:1">
+      <div class="dc-sec-head"><span class="dc-lbl">Detection Log</span><div style="display:flex;align-items:center;gap:4px"><span class="dc-status-dot" style="width:5px;height:5px"></span><span style="font-size:10px;color:var(--subtle)">Live</span></div></div>
+      <div class="dc-log-grid" style="margin-bottom:5px">
+        <span class="dc-lbl" style="font-size:9px">Time</span><span class="dc-lbl" style="font-size:9px">Type</span><span class="dc-lbl" style="font-size:9px">Conf</span><span class="dc-lbl" style="font-size:9px">Result</span>
+      </div>
+      <div style="border-top:1px solid var(--border);padding-top:2px" id="resultLogRows"></div>
+    </div>
+    <div class="{{ 'dc-card-warn' if is_danger else 'dc-card' }}" style="padding:14px">
+      <div class="dc-sec-head"><span class="dc-lbl">Classification Summary</span></div>
+      <div class="dc-meta-grid">
+        <div class="dc-card" style="padding:9px 10px"><span class="dc-lbl" style="font-size:9px">AI Prob.</span><div style="font-size:16px;font-weight:600;color:var(--red);margin-top:2px">{{ result.ai_probability }}%</div></div>
+        <div class="dc-card" style="padding:9px 10px"><span class="dc-lbl" style="font-size:9px">Real Prob.</span><div style="font-size:16px;font-weight:600;color:var(--green);margin-top:2px">{{ result.real_probability }}%</div></div>
+        <div class="dc-card" style="padding:9px 10px"><span class="dc-lbl" style="font-size:9px">Screenshot</span><div style="font-size:16px;font-weight:600;color:var(--blue);margin-top:2px">{{ result.screenshot_probability }}%</div></div>
+        <div class="dc-card" style="padding:9px 10px"><span class="dc-lbl" style="font-size:9px">Confidence</span><div style="font-size:16px;font-weight:600;color:{{ rc }};margin-top:2px">{{ score }}%</div></div>
+      </div>
+    </div>
+    <div style="text-align:center"><a href="/" class="dc-btn">← Analyze Another</a></div>
+  </div>
+</div>
+{% endif %}
+
+
+<!-- ═══════════════════════════════════════ VIDEO RESULT ═══════════════════════════════════════ -->
+{% if video_result %}
+{% if video_result.classification == 'AI-Generated Video' %}
+  {% set rc = 'var(--red)' %}{% set vc = 'Deepfake' %}{% set is_danger = true %}{% set score = video_result.confidence_score %}
+{% else %}
+  {% set rc = 'var(--green)' %}{% set vc = 'Authentic' %}{% set is_danger = false %}{% set score = video_result.confidence_score %}
+{% endif %}
+
+{% if is_danger %}
+<div class="dc-alert">
+  <span class="dc-alert-dot"></span>
+  <span style="font-size:13px;font-weight:600;color:var(--red)">AI-Generated video detected</span>
+  <span style="font-size:12px;color:var(--muted)">High confidence · Review before sharing</span>
+  <span style="flex:1"></span>
+  <a href="/" class="dc-btn dc-btn-sm">Dismiss</a>
+</div>
+{% endif %}
+
+<div class="dc-stats-grid">
+  <div class="dc-card" style="padding:12px 14px;animation:fade-up .3s 0ms both"><span class="dc-lbl">Frames</span><div style="font-size:20px;font-weight:600;color:var(--text);margin-top:4px">{{ video_result.frames_analyzed }}</div></div>
+  <div class="dc-card" style="padding:12px 14px;animation:fade-up .3s 60ms both"><span class="dc-lbl">Flags</span><div style="font-size:20px;font-weight:600;color:var(--text);margin-top:4px">{{ video_result.forensic_flags|length }}</div></div>
+  <div class="dc-card" style="padding:12px 14px;animation:fade-up .3s 120ms both"><span class="dc-lbl">Confidence</span><div style="font-size:20px;font-weight:600;color:{{ rc }};margin-top:4px">{{ score }}%</div></div>
+  <div class="dc-card" style="padding:12px 14px;animation:fade-up .3s 180ms both"><span class="dc-lbl">Verdict</span><div style="font-size:20px;font-weight:600;color:{{ rc }};margin-top:4px">{{ video_result.classification }}</div></div>
+</div>
+
+<div class="dc-dash-grid">
+  <!-- LEFT -->
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <div class="{{ 'dc-card-warn' if is_danger else 'dc-card' }}" style="padding:14px">
+      <div class="dc-sec-head"><span class="dc-lbl">Scan Info</span></div>
+      <div style="text-align:center;font-family:var(--mono);font-size:11px;color:var(--muted);padding:8px 0">🎬 {{ video_result.frames_analyzed }} frames analyzed</div>
+    </div>
+    <div class="{{ 'dc-card-warn' if is_danger else 'dc-card' }}" style="padding:14px;flex:1">
+      <div class="dc-sec-head"><span class="dc-lbl">Biometric Scan</span></div>
+      <div class="dc-face {{ 'danger' if is_danger else '' }}">
+        <svg class="dc-face-grid">
+          <line x1="50%" y1="0" x2="50%" y2="100%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="25%" y1="0" x2="25%" y2="100%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="75%" y1="0" x2="75%" y2="100%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="0" y1="33%" x2="100%" y2="33%" stroke="var(--muted)" stroke-width=".5"/>
+          <line x1="0" y1="66%" x2="100%" y2="66%" stroke="var(--muted)" stroke-width=".5"/>
+        </svg>
+        <svg viewBox="0 0 100 133" style="position:absolute;inset:0;width:100%;height:100%">
+          {% set ac = 'var(--red)' if is_danger else 'var(--green)' %}
+          <defs><radialGradient id="fg3" cx="50%" cy="40%" r="45%"><stop offset="0%" stop-color="{{ '#1a0d0d' if is_danger else '#0d1420' }}"/><stop offset="100%" stop-color="var(--bg)"/></radialGradient></defs>
+          <ellipse cx="50" cy="45" rx="26" ry="32" fill="url(#fg3)" stroke="{{ ac }}" stroke-width=".4" stroke-opacity=".4"/>
+          <rect x="43" y="75" width="14" height="13" rx="4" fill="var(--bg)" stroke="{{ ac }}" stroke-width=".3" stroke-opacity=".3"/>
+          <ellipse cx="50" cy="104" rx="37" ry="21" fill="var(--bg)" stroke="{{ ac }}" stroke-width=".3" stroke-opacity=".2"/>
+          <circle cx="38" cy="32" r="1" fill="{{ ac }}" opacity=".9"/>
+          <circle cx="62" cy="32" r="1" fill="{{ ac }}" opacity=".9"/>
+          <circle cx="50" cy="48" r="1" fill="{{ ac }}" opacity=".9"/>
+          <polyline points="38,32 43,39 43,43 36,62 50,66 64,62 57,43 57,39 62,32" fill="none" stroke="{{ ac }}" stroke-width=".35" opacity=".3"/>
+        </svg>
+        <div class="dc-face-corner" style="top:8px;left:8px;border-top:1.5px solid {{ ac }};border-left:1.5px solid {{ ac }}"></div>
+        <div class="dc-face-corner" style="top:8px;right:8px;border-top:1.5px solid {{ ac }};border-right:1.5px solid {{ ac }}"></div>
+        <div class="dc-face-corner" style="bottom:8px;left:8px;border-bottom:1.5px solid {{ ac }};border-left:1.5px solid {{ ac }}"></div>
+        <div class="dc-face-corner" style="bottom:8px;right:8px;border-bottom:1.5px solid {{ ac }};border-right:1.5px solid {{ ac }}"></div>
+        <div class="dc-face-badge" style="background:{{ 'rgba(248,81,73,.1)' if is_danger else 'rgba(63,185,80,.1)' }};border:1px solid {{ 'rgba(248,81,73,.19)' if is_danger else 'rgba(63,185,80,.19)' }}"><span style="color:{{ rc }}">{{ 'Deepfake Detected' if is_danger else 'Authentic' }}</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CENTER -->
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <div class="{{ 'dc-card-warn' if is_danger else 'dc-card' }}" style="padding:14px">
+      <div style="display:flex;gap:16px;align-items:flex-start">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+          <div class="dc-gauge">
+            <svg width="136" height="136">
+              <circle cx="68" cy="68" r="52" fill="none" stroke="var(--faint)" stroke-width="6"/>
+              <circle cx="68" cy="68" r="52" fill="none" stroke="{{ rc }}" stroke-width="6"
+                stroke-dasharray="{{ (score / 100) * 326.7 }} {{ 326.7 - (score / 100) * 326.7 }}"
+                stroke-dashoffset="81.7" stroke-linecap="round" style="transition:stroke-dasharray 1s cubic-bezier(.4,0,.2,1);opacity:.9"/>
+              <circle cx="68" cy="68" r="60" fill="none" stroke="{{ rc }}" stroke-width="1" opacity=".08"/>
+            </svg>
+            <div class="dc-gauge-center">
+              <div style="font-size:26px;font-weight:600;color:{{ rc }};line-height:1">{{ score }}<span style="font-size:13px;font-weight:400;color:var(--muted)">%</span></div>
+              <span class="dc-lbl">Risk Score</span>
+            </div>
+          </div>
+          <div style="text-align:center"><div style="font-size:14px;font-weight:700;color:{{ rc }}">{{ vc }}</div><span class="dc-lbl">Verdict</span></div>
+        </div>
+        <div style="flex:1">
+          <div class="dc-sec-head"><span class="dc-lbl">Probability Distribution</span></div>
+          <div class="dc-pbar"><div class="dc-pbar-head"><span style="font-size:12px;color:var(--muted)">AI-Generated</span><span class="dc-mono" style="color:var(--red)">{{ video_result.ai_probability }}%</span></div><div class="dc-pbar-track"><div class="dc-pbar-fill" style="width:{{ video_result.ai_probability }}%;background:var(--red)"></div></div></div>
+          <div class="dc-pbar"><div class="dc-pbar-head"><span style="font-size:12px;color:var(--muted)">Real Video</span><span class="dc-mono" style="color:var(--green)">{{ video_result.real_probability }}%</span></div><div class="dc-pbar-track"><div class="dc-pbar-fill" style="width:{{ video_result.real_probability }}%;background:var(--green);animation-delay:80ms"></div></div></div>
+        </div>
+      </div>
+    </div>
+    {% if video_result.temporal_analysis %}
+    <div class="dc-card" style="padding:14px">
+      <div class="dc-sec-head"><span class="dc-lbl">Temporal Analysis</span></div>
+      <div style="font-size:12px;color:var(--muted);font-style:italic;padding:10px;background:var(--bg);border-radius:6px;border-left:3px solid var(--blue)">{{ video_result.temporal_analysis }}</div>
+    </div>
+    {% endif %}
+    {% if video_result.summary %}
+    <div class="dc-card" style="padding:14px">
+      <div class="dc-sec-head"><span class="dc-lbl">Summary</span></div>
+      <div style="font-size:12px;color:#c9d1d9;line-height:1.7;padding:10px;background:var(--bg);border-radius:6px;border-left:3px solid var(--blue)">{{ video_result.summary }}</div>
+    </div>
+    {% endif %}
+    <div class="dc-card" style="padding:14px;flex:1">
+      <div class="dc-sec-head"><span class="dc-lbl">Forensic Flags</span><span class="dc-mono" style="font-size:10px">{{ video_result.forensic_flags|length }} detected</span></div>
+      <div style="border-top:1px solid var(--border);padding-top:4px">
+        {% for flag in video_result.forensic_flags %}
+        <div style="padding:6px 0;font-size:12px;color:#c9d1d9;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:8px;animation:fade-up .3s {{ loop.index0 * 40 }}ms both">
+          <span style="display:block;width:4px;height:4px;border-radius:50%;background:{{ 'var(--red)' if is_danger else 'var(--green)' }};flex-shrink:0;margin-top:6px"></span>{{ flag }}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <div class="dc-card" style="padding:14px;flex:1">
+      <div class="dc-sec-head"><span class="dc-lbl">Detection Log</span><div style="display:flex;align-items:center;gap:4px"><span class="dc-status-dot" style="width:5px;height:5px"></span><span style="font-size:10px;color:var(--subtle)">Live</span></div></div>
+      <div class="dc-log-grid" style="margin-bottom:5px">
+        <span class="dc-lbl" style="font-size:9px">Time</span><span class="dc-lbl" style="font-size:9px">Type</span><span class="dc-lbl" style="font-size:9px">Conf</span><span class="dc-lbl" style="font-size:9px">Result</span>
+      </div>
+      <div style="border-top:1px solid var(--border);padding-top:2px" id="videoLogRows"></div>
+    </div>
+    <div class="{{ 'dc-card-warn' if is_danger else 'dc-card' }}" style="padding:14px">
+      <div class="dc-sec-head"><span class="dc-lbl">Classification Summary</span></div>
+      <div class="dc-meta-grid">
+        <div class="dc-card" style="padding:9px 10px"><span class="dc-lbl" style="font-size:9px">AI Prob.</span><div style="font-size:16px;font-weight:600;color:var(--red);margin-top:2px">{{ video_result.ai_probability }}%</div></div>
+        <div class="dc-card" style="padding:9px 10px"><span class="dc-lbl" style="font-size:9px">Real Prob.</span><div style="font-size:16px;font-weight:600;color:var(--green);margin-top:2px">{{ video_result.real_probability }}%</div></div>
+        <div class="dc-card" style="padding:9px 10px"><span class="dc-lbl" style="font-size:9px">Frames</span><div style="font-size:16px;font-weight:600;color:var(--blue);margin-top:2px">{{ video_result.frames_analyzed }}</div></div>
+        <div class="dc-card" style="padding:9px 10px"><span class="dc-lbl" style="font-size:9px">Confidence</span><div style="font-size:16px;font-weight:600;color:{{ rc }};margin-top:2px">{{ score }}%</div></div>
+      </div>
+    </div>
+    <div style="text-align:center"><a href="/" class="dc-btn">← Analyze Another</a></div>
+  </div>
+</div>
+{% endif %}
+
+</div><!-- end page-dashboard -->
+
+
+<!-- ╔══════════════════════════════════════════════════════════════════════╗ -->
+<!-- ║ PAGE: HISTORY                                                        ║ -->
+<!-- ╚══════════════════════════════════════════════════════════════════════╝ -->
+<div class="dc-page" id="page-history">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+    <div><h2 style="font-size:16px;font-weight:600;color:var(--text)">Analysis History</h2><span style="font-size:12px;color:var(--muted)">All previously analyzed media files</span></div>
+    <div style="display:flex;gap:4px">
+      <button class="dc-tab-btn active" data-hist-filter="All">All</button>
+      <button class="dc-tab-btn" data-hist-filter="FAKE">FAKE</button>
+      <button class="dc-tab-btn" data-hist-filter="REAL">REAL</button>
+      <button class="dc-tab-btn" data-hist-filter="UNCERTAIN">UNCERTAIN</button>
+    </div>
+  </div>
+  <div class="dc-card" style="overflow:hidden">
+    <div class="dc-hist-grid" style="padding:9px 14px;border-bottom:1px solid var(--border)">
+      <span class="dc-lbl" style="font-size:9px">ID</span><span class="dc-lbl" style="font-size:9px">Filename</span><span class="dc-lbl" style="font-size:9px">Date</span><span class="dc-lbl" style="font-size:9px">Verdict</span><span class="dc-lbl" style="font-size:9px">Conf.</span><span class="dc-lbl" style="font-size:9px">Size</span><span class="dc-lbl" style="font-size:9px"></span>
+    </div>
+    <div id="historyRows"></div>
+  </div>
+</div>
+
+
+<!-- ╔══════════════════════════════════════════════════════════════════════╗ -->
+<!-- ║ PAGE: MODELS                                                         ║ -->
+<!-- ╚══════════════════════════════════════════════════════════════════════╝ -->
+<div class="dc-page" id="page-models">
+  <div style="margin-bottom:14px"><h2 style="font-size:16px;font-weight:600;color:var(--text)">Detection Models</h2><span style="font-size:12px;color:var(--muted)">Ensemble of 6 models running in parallel</span></div>
+  <div class="dc-model-grid" id="modelCards"></div>
+</div>
+
+
+<!-- ╔══════════════════════════════════════════════════════════════════════╗ -->
+<!-- ║ PAGE: REPORTS                                                        ║ -->
+<!-- ╚══════════════════════════════════════════════════════════════════════╝ -->
+<div class="dc-page" id="page-reports">
+  <div style="margin-bottom:14px"><h2 style="font-size:16px;font-weight:600;color:var(--text)">Reports</h2><span style="font-size:12px;color:var(--muted)">Generated summaries and trend analyses</span></div>
+  <div class="dc-report-grid">
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <!-- Chart -->
+      <div class="dc-card" style="padding:16px">
+        <div class="dc-sec-head"><span class="dc-lbl">Monthly Detection Trend</span></div>
+        <div style="display:flex;align-items:flex-end;gap:5px;height:140px" id="trendChart"></div>
+        <div style="display:flex;gap:14px;margin-top:8px">
+          <div style="display:flex;align-items:center;gap:5px"><div style="width:8px;height:2.5px;background:var(--red);border-radius:1px;opacity:.7"></div><span style="font-size:11px;color:var(--subtle)">Deepfake</span></div>
+          <div style="display:flex;align-items:center;gap:5px"><div style="width:8px;height:2.5px;background:var(--blue);border-radius:1px;opacity:.7"></div><span style="font-size:11px;color:var(--subtle)">Authentic</span></div>
+        </div>
+      </div>
+      <!-- Report table -->
+      <div class="dc-card" style="overflow:hidden">
+        <div class="dc-rpt-row" style="padding:9px 14px;border-bottom:1px solid var(--border)">
+          <span class="dc-lbl" style="font-size:9px">ID</span><span class="dc-lbl" style="font-size:9px">Title</span><span class="dc-lbl" style="font-size:9px">Date</span><span class="dc-lbl" style="font-size:9px">Cases</span><span class="dc-lbl" style="font-size:9px">Fake Rate</span><span class="dc-lbl" style="font-size:9px">Status</span><span class="dc-lbl" style="font-size:9px"></span>
+        </div>
+        <div id="reportRows"></div>
+      </div>
+    </div>
+    <!-- Right sidebar -->
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="dc-card" style="padding:14px">
+        <div class="dc-sec-head"><span class="dc-lbl">Overall Stats</span></div>
+        <div id="overallStats"></div>
+      </div>
+      <div class="dc-card" style="padding:14px">
+        <div class="dc-sec-head"><span class="dc-lbl">Top File Types</span></div>
+        <div id="fileTypes"></div>
+      </div>
+      <div class="dc-card" style="padding:14px">
+        <div class="dc-sec-head"><span class="dc-lbl">Quick Export</span></div>
+        <button class="dc-btn" style="width:100%;margin-bottom:8px;text-align:left;display:flex;align-items:center;gap:8px"><span>📄</span><span>PDF Summary</span></button>
+        <button class="dc-btn" style="width:100%;margin-bottom:8px;text-align:left;display:flex;align-items:center;gap:8px"><span>📊</span><span>CSV Data</span></button>
+        <button class="dc-btn" style="width:100%;text-align:left;display:flex;align-items:center;gap:8px"><span>{ }</span><span>JSON Export</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end dc-main -->
+
+<!-- ═══ FOOTER ═══ -->
+<footer class="dc-footer">
+  <span>DeepCheck · Build 2024.11 · FaceForensics++, GenConViT, UnivFD</span>
+  <div style="display:flex;gap:14px"><span style="font-size:10px;color:var(--subtle)">Cases: 48,291</span><span style="font-size:10px;color:var(--subtle)">Accuracy: 96.8%</span></div>
+</footer>
+
+<!-- ═══ ANALYSIS OVERLAY ═══ -->
+<div class="dc-overlay" id="analysisOverlay">
+  <div class="dc-overlay-modal">
+    <div style="display:flex;justify-content:center;margin-bottom:28px">
+      <div style="position:relative;width:96px;height:96px">
+        <div class="dc-overlay-ring" style="width:96px;height:96px;border:1px solid rgba(56,139,253,.19)"></div>
+        <div class="dc-overlay-ring" style="width:72px;height:72px;border:1px solid rgba(56,139,253,.31)"></div>
+        <div class="dc-overlay-ring" style="width:50px;height:50px;border:1px solid rgba(56,139,253,.5)"></div>
+        <div id="overlaySpin" style="position:absolute;inset:0;border-radius:50%;border:2px solid transparent;border-top-color:var(--blue);border-right-color:var(--blue);animation:spin-ring .9s linear infinite"></div>
+        <div id="overlaySpin2" style="position:absolute;inset:10px;border-radius:50%;border:1.5px solid transparent;border-bottom-color:rgba(56,139,253,.53);border-left-color:rgba(56,139,253,.53);animation:spin-rev 1.4s linear infinite"></div>
+        <div id="overlayPing" style="position:absolute;inset:18px;border-radius:50%;background:rgba(56,139,253,.09);border:1px solid rgba(56,139,253,.27);animation:radar-ping 1.2s ease-out infinite"></div>
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">
+          <div id="overlayIconActive" style="width:30px;height:30px;border-radius:50%;background:rgba(56,139,253,.1);border:1px solid rgba(56,139,253,.33);display:flex;align-items:center;justify-content:center">
+            <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="5" r="3" stroke="var(--blue)" stroke-width="1.3"/><path d="M2 13c0-2.76 2.24-5 5-5s5 2.24 5 5" stroke="var(--blue)" stroke-width="1.3" stroke-linecap="round"/></svg>
+          </div>
+          <div id="overlayIconDone" style="display:none;width:34px;height:34px;border-radius:50%;background:rgba(63,185,80,.13);border:1.5px solid var(--green);align-items:center;justify-content:center;animation:done-pop .4s cubic-bezier(.4,0,.2,1) both">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 5" stroke="var(--green)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div style="text-align:center;margin-bottom:24px">
+      <div style="font-size:15px;font-weight:600;color:var(--text);margin-bottom:4px" id="overlayTitle">Running Analysis</div>
+      <span style="font-size:12px;color:var(--muted)" id="overlaySubtitle">Processing uploaded media…</span>
+    </div>
+    <div style="height:3px;background:var(--faint);border-radius:2px;overflow:hidden;margin-bottom:20px"><div id="overlayBarFill" style="height:100%;border-radius:2px;background:var(--blue);width:0%;transition:width .35s ease,background .4s"></div></div>
+    <div id="overlaySteps"></div>
+    <div style="margin-top:20px;text-align:center"><span class="dc-mono" id="overlayPercent" style="font-size:11px;color:var(--subtle)">0% complete</span></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- JAVASCRIPT                                                             -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<script>
+(function(){
+const T={bg:"#0d1117",surface:"#161b22",border:"#21262d",text:"#e6edf3",muted:"#8b949e",subtle:"#6e7681",faint:"rgba(255,255,255,0.06)",blue:"#388bfd",green:"#3fb950",amber:"#d29922",red:"#f85149"};
+
+/* ═══ NAV ═══ */
+document.querySelectorAll('.dc-nav-link').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.dc-nav-link').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.dc-page').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    document.getElementById('page-'+b.dataset.page).classList.add('active');
+  });
+});
+
+/* ═══ INPUT TABS (Image / YouTube) ═══ */
+document.querySelectorAll('[data-input-tab]').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('[data-input-tab]').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.dc-input-tab').forEach(x=>x.style.display='none');
+    b.classList.add('active');
+    document.getElementById(b.dataset.inputTab).style.display='block';
+  });
+});
+
+/* ═══ ANALYSIS SUB-TABS ═══ */
+document.querySelectorAll('[data-analysis-tab]').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('[data-analysis-tab]').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.dc-analysis-tab').forEach(x=>x.style.display='none');
+    b.classList.add('active');
+    const el=document.getElementById(b.dataset.analysisTab);
+    if(el){el.style.display='block';el.style.animation='fade-up .25s both';}
+  });
+});
+
+/* ═══ IMAGE UPLOAD ═══ */
+const dropZone=document.getElementById('dropZone'),fileInput=document.getElementById('fileInput'),fileName=document.getElementById('fileName'),submitBtn=document.getElementById('submitBtn');
+if(fileInput){fileInput.addEventListener('change',function(){if(this.files.length){fileName.textContent=this.files[0].name;submitBtn.disabled=false;}});}
+if(dropZone){
+  ['dragenter','dragover'].forEach(e=>dropZone.addEventListener(e,ev=>{ev.preventDefault();dropZone.classList.add('dragover');}));
+  ['dragleave','drop'].forEach(e=>dropZone.addEventListener(e,ev=>{ev.preventDefault();dropZone.classList.remove('dragover');}));
+  dropZone.addEventListener('drop',e=>{fileInput.files=e.dataTransfer.files;fileInput.dispatchEvent(new Event('change'));});
+}
+
+/* ═══ YOUTUBE URL ═══ */
+const ytIn=document.getElementById('youtubeUrl'),ytBtn=document.getElementById('videoSubmitBtn');
+const ytPat=/^(https?:\/\/)?(www\.)?(youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)[\w-]+/;
+if(ytIn){ytIn.addEventListener('input',function(){ytBtn.disabled=!ytPat.test(this.value.trim());});}
+
+/* ═══ WAVE VISUALIZATION ═══ */
+const waveEl=document.getElementById('waveViz');
+if(waveEl){
+  const anomalies=[8,9,10,28,29,30,45,46];
+  for(let i=0;i<60;i++){
+    const isA=anomalies.includes(i);
+    const h=isA?28+Math.sin(i*2.1)*10:5+Math.abs(Math.sin(i*.7+1.2)*16)+Math.abs(Math.sin(i*1.3)*8);
+    const bar=document.createElement('div');
+    bar.style.cssText=`flex:1;height:${h}px;border-radius:1px;background:${isA?T.red:T.blue};opacity:${isA?.8:(.3+Math.abs(Math.sin(i))*.3).toFixed(2)}`;
+    waveEl.appendChild(bar);
+  }
+}
+
+/* ═══ VISUAL SUB-STATS ═══ */
+const ssEl=document.getElementById('subStats');
+if(ssEl){
+  [{l:"Texture",v:78,c:T.red},{l:"Blending",v:91,c:"#f0883e"},{l:"Lighting",v:65,c:T.amber},{l:"Edges",v:43,c:"#cfc027"},{l:"Color",v:29,c:T.green},{l:"Noise",v:54,c:T.blue}].forEach(s=>{
+    ssEl.innerHTML+=`<div class="dc-card" style="padding:9px 10px"><span style="font-size:10px;color:${T.subtle};display:block;margin-bottom:3px">${s.l}</span><div style="font-size:16px;font-weight:600;color:${s.c}">${s.v}<span style="font-size:10px;color:${T.subtle}">%</span></div><div style="height:2px;background:${T.faint};border-radius:1px;margin-top:4px"><div style="height:100%;width:${s.v}%;background:${s.c};border-radius:1px;opacity:.7"></div></div></div>`;
+  });
+}
+
+/* ═══ TEMPORAL BARS ═══ */
+const tbEl=document.getElementById('temporalBars');
+if(tbEl){
+  for(let i=0;i<48;i++){
+    const v=20+Math.abs(Math.sin(i*.4)*55)+(i>20&&i<32?38:0);
+    const spike=i>20&&i<32;
+    tbEl.innerHTML+=`<div style="flex:1;height:${v}px;border-radius:2px 2px 0 0;background:${spike?T.red:T.blue};opacity:${spike?.7:.3}"></div>`;
+  }
+}
+
+/* ═══ METADATA ═══ */
+const mgEl=document.getElementById('metaGrid');
+if(mgEl){
+  [["Filename","suspect_footage_032.mp4"],["Created","2024-11-14 09:32"],["Modified","2024-11-14 11:47 ⚠"],["GPS","Stripped ⚠"],["Codec","H.264 (AVC)"],["Encoder","libx264 v160"],["Resolution","1920×1080"],["Frame Rate","29.97 fps"],["Camera","Unknown ⚠"],["SHA-256","a3f9…d14c ✓"]].forEach(([k,v])=>{
+    mgEl.innerHTML+=`<div class="dc-card" style="padding:7px 10px"><span class="dc-lbl" style="font-size:9px">${k}</span><div style="margin-top:2px;font-size:11px;color:${v.includes("⚠")?T.amber:T.muted}">${v}</div></div>`;
+  });
+}
+
+/* ═══ LOG ROWS (upload page) ═══ */
+const logEl=document.getElementById('logRows');
+if(logEl){
+  const logs=[{t:"14:32:07",type:"GAN Artifact Detection",c:94,s:"FAKE"},{t:"14:31:55",type:"Facial Landmark Analysis",c:87,s:"FAKE"},{t:"14:31:40",type:"Eye Blink Pattern",c:71,s:"UNCERTAIN"},{t:"14:31:22",type:"Frequency Domain Scan",c:96,s:"FAKE"},{t:"14:30:58",type:"Compression Artifact",c:82,s:"FAKE"},{t:"14:30:41",type:"Background Coherence",c:55,s:"UNCERTAIN"},{t:"14:28:13",type:"Metadata Validation",c:98,s:"REAL"}];
+  const sc={FAKE:T.red,REAL:T.green,UNCERTAIN:T.amber};
+  logs.forEach((l,i)=>{
+    logEl.innerHTML+=`<div class="dc-log-grid" style="padding:6px 0;border-bottom:1px solid ${T.border};animation:fade-up .3s ${i*45}ms both"><span class="dc-mono" style="font-size:10px;color:${T.subtle}">${l.t}</span><span style="font-size:11px;color:${T.muted};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${l.type}</span><span class="dc-mono" style="font-size:10px;color:${T.subtle}">${l.c}%</span><div style="display:flex;align-items:center;gap:5px"><span style="width:5px;height:5px;border-radius:50%;background:${sc[l.s]}"></span><span style="font-size:11px;font-weight:600;color:${sc[l.s]}">${l.s}</span></div></div>`;
+  });
+}
+
+/* ═══ LOG ROWS (result pages) ═══ */
+['resultLogRows','videoLogRows'].forEach(id=>{
+  const el=document.getElementById(id);
+  if(!el) return;
+  const logs=[{t:"14:32:07",type:"GAN Artifact Detection",c:94,s:"FAKE"},{t:"14:31:55",type:"Facial Landmark Analysis",c:87,s:"FAKE"},{t:"14:31:40",type:"Eye Blink Pattern",c:71,s:"UNCERTAIN"},{t:"14:31:22",type:"Frequency Domain Scan",c:96,s:"FAKE"},{t:"14:30:58",type:"Compression Artifact",c:82,s:"FAKE"},{t:"14:30:41",type:"Background Coherence",c:55,s:"UNCERTAIN"},{t:"14:28:13",type:"Metadata Validation",c:98,s:"REAL"}];
+  const sc={FAKE:T.red,REAL:T.green,UNCERTAIN:T.amber};
+  logs.forEach((l,i)=>{
+    el.innerHTML+=`<div class="dc-log-grid" style="padding:6px 0;border-bottom:1px solid ${T.border};animation:fade-up .3s ${i*45}ms both"><span class="dc-mono" style="font-size:10px;color:${T.subtle}">${l.t}</span><span style="font-size:11px;color:${T.muted};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${l.type}</span><span class="dc-mono" style="font-size:10px;color:${T.subtle}">${l.c}%</span><div style="display:flex;align-items:center;gap:5px"><span style="width:5px;height:5px;border-radius:50%;background:${sc[l.s]}"></span><span style="font-size:11px;font-weight:600;color:${sc[l.s]}">${l.s}</span></div></div>`;
+  });
+});
+
+/* ═══ SYSTEM METRICS ═══ */
+const sysEl=document.getElementById('sysMetrics');
+if(sysEl){
+  [{l:"CPU",v:67,c:T.blue},{l:"GPU",v:89,c:"#a371f7"},{l:"Memory",v:54,c:T.green},{l:"Model Cache",v:92,c:T.amber}].forEach(s=>{
+    sysEl.innerHTML+=`<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;margin-bottom:3px"><span style="font-size:11px;color:${T.muted}">${s.l}</span><span class="dc-mono" style="font-size:10px;color:${s.v>85?T.amber:T.subtle}">${s.v}%</span></div><div style="height:3px;background:var(--faint);border-radius:2px"><div style="height:100%;width:${s.v}%;border-radius:2px;background:${s.c};opacity:.65"></div></div></div>`;
+  });
+}
+
+/* ═══ HISTORY PAGE ═══ */
+const histEntries=[
+  {id:"#DC-0041",file:"press_conference_nov14.mp4",date:"2024-11-14 14:32",v:"FAKE",c:94,sz:"114.2 MB"},
+  {id:"#DC-0040",file:"interview_clip_raw.mp4",date:"2024-11-14 11:20",v:"REAL",c:98,sz:"88.5 MB"},
+  {id:"#DC-0039",file:"social_post_face.jpg",date:"2024-11-13 17:05",v:"FAKE",c:81,sz:"2.1 MB"},
+  {id:"#DC-0038",file:"news_anchor_segment.mp4",date:"2024-11-13 09:44",v:"UNCERTAIN",c:61,sz:"204.7 MB"},
+  {id:"#DC-0037",file:"profile_photo_check.png",date:"2024-11-12 22:18",v:"REAL",c:96,sz:"1.4 MB"},
+  {id:"#DC-0036",file:"viral_video_clip.mp4",date:"2024-11-12 15:30",v:"FAKE",c:89,sz:"55.3 MB"},
+  {id:"#DC-0035",file:"testimony_recording.mp4",date:"2024-11-11 10:00",v:"REAL",c:97,sz:"312.0 MB"},
+];
+const sc={FAKE:T.red,REAL:T.green,UNCERTAIN:T.amber};
+function renderHistory(filter){
+  const el=document.getElementById('historyRows');if(!el)return;el.innerHTML='';
+  const items=filter==='All'?histEntries:histEntries.filter(e=>e.v===filter);
+  items.forEach((e,i)=>{
+    const icon=e.file.match(/\.(mp4|mov)$/i)?'🎬':'🖼';
+    el.innerHTML+=`<div class="dc-row dc-hist-grid" style="padding:10px 14px;border-bottom:1px solid ${T.border};animation:fade-up .3s ${i*40}ms both;transition:background .12s"><span class="dc-mono" style="font-size:10px;color:${T.subtle}">${e.id}</span><div style="display:flex;align-items:center;gap:7px"><span style="font-size:13px;opacity:.5">${icon}</span><span style="font-size:12px;color:${T.text};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e.file}</span></div><span class="dc-mono" style="font-size:10px;color:${T.subtle}">${e.date}</span><div style="display:flex;align-items:center;gap:5px"><span style="width:5px;height:5px;border-radius:50%;background:${sc[e.v]}"></span><span style="font-size:12px;font-weight:600;color:${sc[e.v]}">${e.v}</span></div><div style="display:flex;align-items:center;gap:5px"><div style="flex:1;height:3px;background:var(--faint);border-radius:2px"><div style="height:100%;width:${e.c}%;border-radius:2px;background:${sc[e.v]};opacity:.7"></div></div><span class="dc-mono" style="font-size:10px;color:${T.muted}">${e.c}%</span></div><span style="font-size:11px;color:${T.subtle}">${e.sz}</span><button class="dc-btn dc-btn-sm">View</button></div>`;
+  });
+}
+renderHistory('All');
+document.querySelectorAll('[data-hist-filter]').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('[data-hist-filter]').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');renderHistory(b.dataset.histFilter);
+  });
+});
+
+/* ═══ MODELS PAGE ═══ */
+const mcEl=document.getElementById('modelCards');
+if(mcEl){
+  const models=[
+    {n:"FaceForensics++",t:"Visual",ver:"v2.1",acc:96.4,st:"Active",desc:"CNN-based detection of face-swap manipulations trained on 1000+ actors.",lat:"180ms"},
+    {n:"GenConViT",t:"Hybrid",ver:"v1.3",acc:94.8,st:"Active",desc:"Vision Transformer combining generative and contrastive learning for GAN fingerprinting.",lat:"240ms"},
+    {n:"UnivFD",t:"Frequency",ver:"v1.0",acc:91.2,st:"Active",desc:"Universal Fake Detector operating in frequency domain to catch GAN artifacts.",lat:"95ms"},
+    {n:"DIRE",t:"Diffusion",ver:"v0.9",acc:88.5,st:"Beta",desc:"Detects diffusion-model images using reconstruction error analysis.",lat:"520ms"},
+    {n:"LipForensics",t:"Temporal",ver:"v1.1",acc:93.1,st:"Active",desc:"Temporal model focusing on mouth region to detect lip-sync deepfakes.",lat:"310ms"},
+    {n:"SBI Detector",t:"Visual",ver:"v1.2",acc:90.7,st:"Active",desc:"Self-blended image detection for catching face-blending artifacts.",lat:"145ms"},
+  ];
+  const stc={Active:T.green,Beta:T.amber};
+  models.forEach((m,i)=>{
+    mcEl.innerHTML+=`<div class="dc-card" style="padding:16px;animation:fade-up .3s ${i*60}ms both"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px"><div><div style="font-size:13px;font-weight:600;color:${T.text};margin-bottom:4px">${m.n}</div><div style="display:flex;gap:5px"><span class="dc-format-tag">${m.t}</span><span class="dc-format-tag">${m.ver}</span></div></div><div style="display:flex;align-items:center;gap:4px"><span style="width:5px;height:5px;border-radius:50%;background:${stc[m.st]||T.subtle}"></span><span style="font-size:11px;font-weight:500;color:${stc[m.st]||T.subtle}">${m.st}</span></div></div><p style="font-size:11px;color:${T.subtle};line-height:1.6;margin-bottom:12px">${m.desc}</p><div style="border-top:1px solid ${T.border};padding-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px"><div><span class="dc-lbl" style="font-size:8px">Accuracy</span><div style="font-size:13px;font-weight:600;color:${T.green};margin-top:2px">${m.acc}%</div></div><div><span class="dc-lbl" style="font-size:8px">Latency</span><div style="font-size:13px;font-weight:600;color:${T.blue};margin-top:2px">${m.lat}</div></div></div><div style="height:3px;background:var(--faint);border-radius:2px"><div style="height:100%;width:${m.acc}%;border-radius:2px;background:${T.green};opacity:.6"></div></div></div>`;
+  });
+}
+
+/* ═══ REPORTS PAGE ═══ */
+// Chart
+const chartEl=document.getElementById('trendChart');
+if(chartEl){
+  const data=[{m:"Jun",f:12,r:18},{m:"Jul",f:15,r:22},{m:"Aug",f:19,r:20},{m:"Sep",f:28,r:25},{m:"Oct",f:35,r:27},{m:"Nov",f:24,r:15}];
+  const mx=Math.max(...data.flatMap(d=>[d.f,d.r]));
+  data.forEach(d=>{
+    chartEl.innerHTML+=`<div style="flex:1;display:flex;flex-direction:column;align-items:center"><div style="width:100%;display:flex;gap:2px;align-items:flex-end;flex:1"><div style="flex:1;background:${T.red};opacity:.65;border-radius:2px 2px 0 0;height:${(d.f/mx)*120}px"></div><div style="flex:1;background:${T.blue};opacity:.45;border-radius:2px 2px 0 0;height:${(d.r/mx)*120}px"></div></div><span style="font-size:9px;color:${T.subtle};margin-top:5px">${d.m}</span></div>`;
+  });
+}
+// Report rows
+const rrEl=document.getElementById('reportRows');
+if(rrEl){
+  const rpts=[
+    {id:"RPT-2024-041",title:"Weekly Threat Summary — Nov 11–17",date:"2024-11-17",cases:24,fr:"62.5%",st:"Final"},
+    {id:"RPT-2024-040",title:"Weekly Threat Summary — Nov 4–10",date:"2024-11-10",cases:18,fr:"55.6%",st:"Final"},
+    {id:"RPT-2024-039",title:"Monthly Deepfake Trend — October",date:"2024-11-01",cases:97,fr:"58.8%",st:"Final"},
+    {id:"RPT-2024-038",title:"Incident Report: Viral Video Cluster",date:"2024-10-28",cases:6,fr:"100%",st:"Final"},
+    {id:"RPT-2024-037",title:"Weekly Threat Summary — Oct 28–Nov 3",date:"2024-11-03",cases:21,fr:"47.6%",st:"Archived"},
+  ];
+  rpts.forEach((r,i)=>{
+    const frV=parseFloat(r.fr);const frc=frV>70?T.red:frV>50?T.amber:T.green;
+    rrEl.innerHTML+=`<div class="dc-row dc-rpt-row" style="padding:10px 14px;border-bottom:1px solid ${T.border};animation:fade-up .3s ${i*50}ms both;transition:background .12s"><span class="dc-mono" style="font-size:10px;color:${T.subtle}">${r.id}</span><span style="font-size:12px;color:${T.text};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.title}</span><span class="dc-mono" style="font-size:10px;color:${T.subtle}">${r.date}</span><span style="font-size:12px;color:${T.muted}">${r.cases}</span><span style="font-size:12px;font-weight:600;color:${frc}">${r.fr}</span><span style="font-size:11px;font-weight:500;color:${r.st==='Final'?T.green:T.subtle}">${r.st}</span><button class="dc-btn dc-btn-sm">Export</button></div>`;
+  });
+}
+// Overall stats
+const osEl=document.getElementById('overallStats');
+if(osEl){
+  [{l:"Total Cases",v:"166",c:T.text},{l:"Deepfakes Found",v:"97",c:T.red},{l:"Authenticated",v:"69",c:T.green},{l:"Fake Rate",v:"58.4%",c:T.amber},{l:"Avg. Confidence",v:"87.3%",c:T.blue}].forEach(s=>{
+    osEl.innerHTML+=`<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid ${T.border}"><span style="font-size:12px;color:${T.muted}">${s.l}</span><span style="font-size:13px;font-weight:600;color:${s.c}">${s.v}</span></div>`;
+  });
+}
+// File types
+const ftEl=document.getElementById('fileTypes');
+if(ftEl){
+  [{l:"MP4 Video",v:71,c:T.blue},{l:"JPG Image",v:18,c:T.green},{l:"PNG Image",v:7,c:T.amber},{l:"MOV Video",v:4,c:T.subtle}].forEach(s=>{
+    ftEl.innerHTML+=`<div style="margin-bottom:9px"><div style="display:flex;justify-content:space-between;margin-bottom:3px"><span style="font-size:11px;color:${T.muted}">${s.l}</span><span class="dc-mono" style="font-size:10px;color:${s.c}">${s.v}%</span></div><div style="height:3px;background:var(--faint);border-radius:2px"><div style="height:100%;width:${s.v}%;border-radius:2px;background:${s.c};opacity:.65"></div></div></div>`;
+  });
+}
+
+/* ═══ ANALYSIS OVERLAY ═══ */
+const STEPS_IMAGE=[
+  {text:"Extracting facial landmarks…",sub:"Mapping 468 facial keypoints"},
+  {text:"Running GAN fingerprint scan…",sub:"Checking generative artifacts"},
+  {text:"Analyzing frequency domain…",sub:"FFT spectral decomposition"},
+  {text:"Checking texture coherence…",sub:"Cross-region consistency"},
+  {text:"Validating metadata integrity…",sub:"EXIF & compression analysis"},
+  {text:"Running ensemble vote…",sub:"Aggregating model predictions"}
+];
+const STEPS_VIDEO=[
+  {text:"Downloading video from YouTube…",sub:"Fetching source stream"},
+  {text:"Extracting keyframes…",sub:"Sampling representative frames"},
+  {text:"Running GAN fingerprint scan…",sub:"Per-frame artifact detection"},
+  {text:"Analyzing temporal coherence…",sub:"Cross-frame consistency check"},
+  {text:"Checking lip-sync & motion…",sub:"Temporal flow analysis"},
+  {text:"Running ensemble vote…",sub:"Aggregating model predictions"}
+];
+/* Image: ~1800ms/step (first 5) + last step lingers → ~9s before "waiting"
+   Video: ~4500ms/step (first 5) + last step lingers → ~22s before "waiting"
+   The overlay never auto-completes — it stays on the last step until the
+   page reloads with the server response, which is the natural match. */
+
+function showOverlay(steps,subtitle,stepDur){
+  const overlay=document.getElementById('analysisOverlay'),stepsEl=document.getElementById('overlaySteps'),barFill=document.getElementById('overlayBarFill'),pctEl=document.getElementById('overlayPercent'),titleEl=document.getElementById('overlayTitle'),subEl=document.getElementById('overlaySubtitle'),iconA=document.getElementById('overlayIconActive'),iconD=document.getElementById('overlayIconDone'),spin1=document.getElementById('overlaySpin'),spin2=document.getElementById('overlaySpin2'),ping=document.getElementById('overlayPing');
+  const dur=stepDur||1800;
+  titleEl.textContent='Running Analysis';subEl.textContent=subtitle||'Processing uploaded media…';barFill.style.width='0%';barFill.style.background='var(--blue)';barFill.classList.add('dc-overlay-bar-active');pctEl.textContent='0% complete';pctEl.style.color='var(--subtle)';iconA.style.display='flex';iconD.style.display='none';spin1.style.opacity='1';spin2.style.opacity='1';ping.style.display='';stepsEl.innerHTML='';
+  let elapsed=document.createElement('span');elapsed.className='dc-mono';elapsed.style.cssText='font-size:10px;color:var(--subtle);display:block;text-align:center;margin-top:6px';elapsed.textContent='0.0s';stepsEl.parentElement.appendChild(elapsed);
+  const t0=Date.now();const elTimer=setInterval(()=>{elapsed.textContent=((Date.now()-t0)/1000).toFixed(1)+'s';},100);
+  steps.forEach((step,i)=>{
+    const row=document.createElement('div');row.className='dc-overlay-step';row.id=`step-${i}`;row.style.opacity='0.3';
+    row.innerHTML=`<div class="dc-overlay-step-icon" style="background:var(--faint);border:1px solid var(--border)"><div style="width:4px;height:4px;border-radius:50%;background:var(--border)"></div></div><div style="display:flex;flex-direction:column"><span style="font-size:12px;font-family:'DM Sans';color:var(--subtle)">${step.text}</span><span class="dc-overlay-sub" style="font-size:10px;font-family:var(--mono);color:var(--subtle);opacity:.5;margin-top:1px;display:none">${step.sub}</span></div>`;
+    stepsEl.appendChild(row);
+  });
+  overlay.classList.add('active');
+  /* Progress logic: first 5 steps go to 85%, last step slowly creeps 85→95 */
+  const n=steps.length;
+  steps.forEach((_,i)=>{
+    const delay=i*dur + (i>0 ? i*120 : 0); /* slight acceleration gap */
+    setTimeout(()=>{
+      if(i>0) markDone(i-1);
+      markActive(i);
+      if(i<n-1){
+        const p=Math.round(((i+1)/(n))*85);
+        barFill.style.transition='width '+dur+'ms cubic-bezier(.4,0,.2,1)';
+        barFill.style.width=p+'%';
+        pctEl.textContent=p+'% complete';
+        subEl.textContent=steps[i].sub;
+      } else {
+        /* Last step: slow creep from 85 → 95 over 30s */
+        barFill.style.transition='width 30s linear';
+        barFill.style.width='95%';
+        pctEl.textContent='85% complete';
+        subEl.textContent=steps[i].sub;
+        /* Slowly tick the visible % */
+        let cp=85;
+        const tick=setInterval(()=>{if(cp<95){cp++;pctEl.textContent=cp+'% complete';}else clearInterval(tick);},3000);
+      }
+    },delay);
+  });
+
+  function markActive(idx){
+    const el=document.getElementById(`step-${idx}`);if(!el)return;
+    /* Remove active class from siblings */
+    document.querySelectorAll('.dc-overlay-step.active-step').forEach(s=>s.classList.remove('active-step','dc-overlay-shimmer'));
+    el.classList.add('active-step','dc-overlay-shimmer');
+    el.style.opacity='1';el.style.animation='step-in .45s cubic-bezier(.4,0,.2,1) both';
+    const icon=el.querySelector('.dc-overlay-step-icon');
+    icon.style.background='rgba(56,139,253,.12)';icon.style.borderColor='var(--blue)';
+    icon.innerHTML='<div style="width:5px;height:5px;border-radius:50%;background:var(--blue);animation:pulse-ring 1.2s ease-out infinite"></div>';
+    const lbl=el.querySelector('span');lbl.style.color='var(--text)';lbl.style.fontWeight='500';
+    const sub=el.querySelector('.dc-overlay-sub');if(sub){sub.style.display='block';sub.style.opacity='.7';}
+    let dots=el.querySelector('.dc-overlay-dots');
+    if(!dots){dots=document.createElement('div');dots.className='dc-overlay-dots';dots.style.marginLeft='auto';dots.innerHTML='<i></i><i style="animation:pulse-ring .9s 200ms ease-out infinite"></i><i style="animation:pulse-ring .9s 400ms ease-out infinite"></i>';el.querySelector('div:first-child').parentElement.appendChild(dots);}
+  }
+  function markDone(idx){
+    const el=document.getElementById(`step-${idx}`);if(!el)return;
+    el.classList.remove('active-step','dc-overlay-shimmer');el.style.opacity='1';el.style.animation='';
+    const icon=el.querySelector('.dc-overlay-step-icon');
+    icon.style.background='rgba(63,185,80,.12)';icon.style.borderColor='var(--green)';icon.style.animation='done-pop .35s cubic-bezier(.4,0,.2,1) both';
+    icon.innerHTML='<svg width="9" height="9" viewBox="0 0 10 10" fill="none"><path d="M2 5l2.5 2.5L8 3" stroke="var(--green)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const lbl=el.querySelector('span');lbl.style.color='var(--muted)';lbl.style.fontWeight='400';
+    const sub=el.querySelector('.dc-overlay-sub');if(sub){sub.style.opacity='.35';}
+    const dots=el.querySelector('.dc-overlay-dots');if(dots)dots.remove();
+  }
+}
+
+/* Hook forms — image uses 1800ms/step, video uses 4500ms/step */
+const uf=document.getElementById('uploadForm');if(uf){uf.addEventListener('submit',()=>{showOverlay(STEPS_IMAGE,'Analyzing uploaded image…',1800);});}
+const vf=document.getElementById('videoForm');if(vf){vf.addEventListener('submit',()=>{showOverlay(STEPS_VIDEO,'Processing YouTube video…',4500);});}
+
+})();
+</script>
+</body>
+</html>
